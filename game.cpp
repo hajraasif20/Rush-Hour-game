@@ -14,6 +14,29 @@ using namespace std;
 // The player's score (increases as the game progresses).
 int score = 0;
 
+// drawing board of the game
+int board[20][20];
+const int CELL=40;
+
+void Drawboard()
+{
+    for(int r=0;r<20;r++)
+    {
+        for(int c=0;c<20;c++)
+        {
+            int x=c*CELL;
+            int y=(19-r)*CELL;
+            if (board[r][c]==1)
+            {
+              DrawSquare(x,y,CELL,colors[BLACK]);
+            }
+            else
+             DrawSquare(x,y,CELL,colors[WHITE]);
+
+        }
+    }
+
+}
 // ============================================================
 //  SetCanvasSize
 //
@@ -49,6 +72,9 @@ void GameDisplay() {
     // Currently set to solid black.
     glClearColor(0.0, 0.0, 0.0, 1.0);
     glClear(GL_COLOR_BUFFER_BIT);   // apply the background color
+
+    Drawboard();   //calling Drawboard
+     
 
     // Show everything on screen (do not remove this line)
     glutSwapBuffers();
