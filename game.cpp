@@ -2,9 +2,53 @@
 #include <iostream>  // for cout / cin
 #include <string>    // for string
 #include <cmath>     // for cos, sin, sqrt, etc.
-
+#include <cstdlib>
+#include <fstream>
 using namespace std;
 
+// constant variables
+
+const int ROWS = 20;            // board is 20 x 20
+const int COLS = 20;
+const int CELL = 40;            // 1 board square = 40 x 40 pixels
+const int BOARD_X = 20;         // board is 20 pixels away from left side of the screen
+const int BOARD_Y = 20;         // board is 20 pixels up from bottom of the screen
+
+
+const int NUM_OBSTACLES = 8;    // total random trees / boxes on the roads
+const int MAX_CARS = 12;        // most cars that can be on the board
+const int START_CARS = 4;       
+const int MIN_CAR_DELAY = 3;    // fastest the other cars can become
+const int NUM_PASSENGERS = 5;   // waiting passengers (taxi carries 1, so 4 or 5 wait)
+const int GAME_SECONDS = 180;   // 3 minutes
+const int WIN_SCORE = 100;
+const int MAX_SCORES = 5;       // leaderboard size
+const int MAX_NAME = 10;        // longest player name
+
+// what a board square can be
+const int ROAD = 0;
+const int BUILDING = 1;
+const int TREE = 2; 
+const int BOX = 3;
+
+//  types of taxi
+const int TAXI_YELLOW = 0;
+const int TAXI_RED = 1;
+
+// all screens in the game 
+const int SCR_MENU = 0;
+const int SCR_BOARD = 1;        // leaderboard's screen  
+const int SCR_COLOR = 2;        // choose taxi colour
+const int SCR_NAME = 3;         // type your name
+const int SCR_PLAY = 4;
+const int SCR_OVER = 5;
+
+// direction tables:   0 = up,   1 = right,   2 = down,   3 = left
+const int dirRow[4] = { -1, 0, 1, 0 };
+const int dirCol[4] = { 0, 1, 0, -1 };
+
+// colors for the other cars (can't be red or yellow)
+const int carColors[4] = { ORCHID , TEAL , PINK , DEEP_SKY_BLUE };
 
 // ============================================================
 //  GLOBAL VARIABLES
