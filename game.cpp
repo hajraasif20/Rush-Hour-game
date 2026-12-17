@@ -52,11 +52,92 @@ const int carColors[4] = { ORCHID , TEAL , PINK , DEEP_SKY_BLUE };
 
 // ============================================================
 //  GLOBAL VARIABLES
-//  Variables declared here are accessible from every function.
-// ============================================================
 
-// The player's score (increases as the game progresses).
+int screen = SCR_MENU;
+
+int** board;                    // 2D array (ROWS x COLS): ROAD, BUILDING, TREE or BOX
+
+// taxi
+int taxiRow = 0, taxiCol = 0;
+int taxiType = TAXI_YELLOW;
+int taxiDelay = 2;              // timer ticks between taxi moves (smaller = faster)
+int taxiWait = 0;               // ticks left before the taxi may move again
+
+// the passenger inside the taxi (taxi carries only ONE at a time)
+bool hasPassenger = false;
+int destRow = 0, destCol = 0;   // where that passenger wants to go
+
+// waiting passengers (-1 means that slot is empty because it is in the taxi)
+int* passRow;
+int* passCol;
+
+// other cars
+int numCars = 0;
+int* carRow;
+int* carCol;
+int* carDir;
+int* carColor;
+bool* carOvertaken;             // true while this car was already overtaken
+int carDelay = 8;               // timer ticks between car moves (smaller = faster)
+int carTick = 0;
+
+// game info
 int score = 0;
+int totalDrops = 0;
+int startTime = 0;
+int secondsLeft = GAME_SECONDS;
+bool won = false;
+string playerName = "";
+
+// leaderboard
+string* hsNames;
+int* hsScores;
+int hsCount = 0;
+
+// taxi collision: the square the taxi last bumped into (so we punish only once)
+int hitRow = -1, hitCol = -1;
+
+
+// ============================================================
+//  DYNAMIC MEMORY
+//  Everything is created once with new and released with delete.
+// ============================================================
+void createMemory() {
+    board = new int*[ROWS];
+    for (int r = 0; r < ROWS; r++) {
+        board[r] = new int[COLS];
+    }
+    passRow = new int[NUM_PASSENGERS];
+    passCol = new int[NUM_PASSENGERS];
+
+    carRow = new int[MAX_CARS];
+    carCol = new int[MAX_CARS];
+    carDir = new int[MAX_CARS];
+    carColor = new int[MAX_CARS];
+    carOvertaken = new bool[MAX_CARS];
+
+    hsNames = new string[MAX_SCORES];
+    hsScores = new int[MAX_SCORES];
+}
+
+void freeMemory() {
+    for (int r = 0; r < ROWS; r++) {
+        delete[] board[r];
+    }
+    delete[] board;
+    delete[] passRow;
+    delete[] passCol;
+
+    delete[] carRow;
+    delete[] carCol;
+    delete[] carDir;
+    delete[] carColor;
+    delete[] carOvertaken;
+
+    delete[] hsNames;
+    delete[] hsScores;
+}
+
 
 // ============================================================
 //  SetCanvasSize
@@ -87,30 +168,16 @@ void SetCanvasSize(int width, int height) {
 //  To add new objects, call drawing functions from util.h here.
 // ============================================================
 void GameDisplay() {
+    glClearColor(0.1, 0.1, 0.15, 1.0);
+    glClear(GL_COLOR_BUFFER_BIT);
 
-    // --- Set background color (Red, Green, Blue, Alpha) ---
-    // All values are between 0.0 (dark) and 1.0 (bright).
-    // Currently set to solid black.
-    glClearColor(0.0, 0.0, 0.0, 1.0);
-    glClear(GL_COLOR_BUFFER_BIT);   // apply the background color
+    DrawString(400, 450, "RUSH HOUR", colors[GOLD]);
+    DrawString(380, 350, "Esc = exit", colors[SILVER]);
 
-    // Show everything on screen (do not remove this line)
     glutSwapBuffers();
 }
 
 
-// ============================================================
-//  NonPrintableKeys
-//
-//  Called automatically when an arrow key (or similar
-//  non-letter key) is pressed.
-//
-//  key  -> which key was pressed (e.g. GLUT_KEY_LEFT)
-//  x, y -> mouse position when the key was pressed (pixels)
-// ============================================================
-void NonPrintableKeys(int key, int x, int y) {
-    glutPostRedisplay();    // redraw the screen after the key press
-}
 
 
 // ============================================================
@@ -123,11 +190,11 @@ void NonPrintableKeys(int key, int x, int y) {
 //  x, y -> mouse position when the key was pressed (pixels)
 // ============================================================
 void PrintableKeys(unsigned char key, int x, int y) {
-    if (key == 27) {
+    if (key == KEY_ESC) {
+        freeMemory();           // release everything we created with new
         exit(0);
     }
-
-    glutPostRedisplay();    // redraw the screen after the key press
+    glutPostRedisplay();
 }
 
 
@@ -155,58 +222,6 @@ void Timer(int unused) {
 }
 
 
-// ============================================================
-//  MouseMoved
-//
-//  Called automatically when the mouse moves inside the window
-//  WITHOUT any button being held down.
-//
-//  x, y -> current mouse position in window pixels
-//  Note: y = 0 is the TOP of the window (opposite of drawing coords)
-// ============================================================
-void MouseMoved(int x, int y) {
-    
-    glutPostRedisplay();
-}
-
-
-// ============================================================
-//  MousePressedAndMoved
-//
-//  Called automatically when the mouse moves inside the window
-//  WITH a button held down (i.e. click-and-drag).
-//
-//  x, y -> current mouse position in window pixels
-// ============================================================
-void MousePressedAndMoved(int x, int y) {
-    // Uncomment the line below to print mouse position to the terminal:
-    // cout << "Dragging at (" << x << ", " << y << ")" << endl;
-    glutPostRedisplay();
-}
-
-
-// ============================================================
-//  MouseClicked
-//
-//  Called automatically when a mouse button is pressed or
-//  released inside the game window.
-//
-//  button -> which button: GLUT_LEFT_BUTTON or GLUT_RIGHT_BUTTON
-//  state  -> GLUT_DOWN (pressed) or GLUT_UP (released)
-//  x, y   -> mouse position when the click happened (pixels)
-// ============================================================
-void MouseClicked(int button, int state, int x, int y) {
-
-    if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN) {
-        cout << "Left click at (" << x << ", " << y << ")" << endl;
-    }
-    else if (button == GLUT_RIGHT_BUTTON && state == GLUT_DOWN) {
-        cout << "Right click at (" << x << ", " << y << ")" << endl;
-    }
-
-    glutPostRedisplay();
-}
-
 
 // ============================================================
 //  main
@@ -224,6 +239,7 @@ int main(int argc, char* argv[]) {
     int windowHeight = 840;
 
     InitRandomizer();                              // seed the random number generator
+    createMemory();
 
     glutInit(&argc, argv);                         // initialize the graphics library
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);  // use double-buffering for smooth animation
@@ -233,17 +249,14 @@ int main(int argc, char* argv[]) {
     SetCanvasSize(windowWidth, windowHeight);      // set up the coordinate system
 
     // Tell the library which functions to call for each event:
-    glutDisplayFunc(GameDisplay);           // draw the scene
-    glutSpecialFunc(NonPrintableKeys);      // arrow keys, F-keys, etc.
+    glutDisplayFunc(GameDisplay);           // draw the scene    // arrow keys, F-keys, etc.
     glutKeyboardFunc(PrintableKeys);        // letters, numbers, Escape, etc.
-    glutMouseFunc(MouseClicked);            // mouse button clicks
-    glutPassiveMotionFunc(MouseMoved);      // mouse movement (no button held)
-    glutMotionFunc(MousePressedAndMoved);   // mouse movement (button held down)
+    
     glutTimerFunc(100, Timer, 0);           // start the timer (fires every 100 ms)
 
     // Hand control to the library – it will call our functions as needed.
     // This line never returns.
     glutMainLoop();
-
+    freeMemory();
     return 0;
 }
