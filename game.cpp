@@ -105,7 +105,7 @@ int hitRow = -1, hitCol = -1;
 void createMemory() {
     board = new int*[ROWS];
     for (int r = 0; r < ROWS; r++) {
-        board[r] = new int[COLS];
+        *(board+r) = new int[COLS];
     }
     passRow = new int[NUM_PASSENGERS];
     passCol = new int[NUM_PASSENGERS];
@@ -156,6 +156,12 @@ void SetCanvasSize(int width, int height) {
     glLoadIdentity();
 }
 
+int cellX(int c) {
+    return BOARD_X + c * CELL;
+}
+int cellY(int r) {
+    return BOARD_Y + (ROWS - (r+1)) * CELL;
+}
 // ============================================================
 //  GameDisplay
 //
