@@ -173,45 +173,7 @@ int cellY(int r) {
 //
 //  To add new objects, call drawing functions from util.h here.
 // ============================================================
-// Added by Aroosh Aamir - 260201055
-// Drawing the taxi and other cars
 
-void drawCarShape(int x, int y, float* color, bool isTaxi) {
-    DrawRectangle(x + 5, y + 9, 31, 20, color);
-    DrawRectangle(x + 13, y + 29, 15, 7, color);
-    DrawRectangle(x + 15, y + 30, 11, 5, colors[LIGHT_SKY_BLUE]);
-    DrawCircle(x + 12, y + 9, 5, colors[BLACK]);
-    DrawCircle(x + 29, y + 9, 5, colors[BLACK]);
-
-    if (isTaxi) {
-        DrawRectangle(x + 15, y + 17, 11, 6, colors[BLACK]);
-    }
-}
-// Added by Aroosh Aamir - 260201055
-// Drawing the passenger
-
-void drawPerson(int x, int y) {
-    DrawCircle(x + 20, y + 31, 5, colors[BLACK]);
-    DrawLine(x + 20, y + 26, x + 20, y + 14, 2, colors[BLACK]);
-    DrawLine(x + 12, y + 21, x + 28, y + 21, 2, colors[BLACK]);
-    DrawLine(x + 20, y + 14, x + 13, y + 6, 2, colors[BLACK]);
-    DrawLine(x + 20, y + 14, x + 27, y + 6, 2, colors[BLACK]);
-}
-// Added by Aroosh Aamir - 260201055
-// Drawing tree obstacles
-
-void drawTree(int x, int y) {
-    DrawRectangle(x + 17, y + 4, 7, 14, colors[SADDLE_BROWN]);
-    DrawCircle(x + 20, y + 24, 11, colors[FOREST_GREEN]);
-}
-
-// Added by Aroosh Aamir - 260201055
-// Drawing box obstacles
-
-void drawBox(int x, int y) {
-    DrawSquare(x + 8, y + 8, 25, colors[PERU]);
-    DrawLine(x + 20, y + 8, x + 20, y + 32, 2, colors[SADDLE_BROWN]);
-}
 void GameDisplay() {
     glClearColor(0.1, 0.1, 0.15, 1.0);
     glClear(GL_COLOR_BUFFER_BIT);
