@@ -366,8 +366,47 @@ void PrintableKeys(unsigned char key, int x, int y) {
         freeMemory();           // release everything we created with new
         exit(0);
     }
-
     
+    if (screen == SCR_MENU) {
+        if (key == '1') {
+            screen = SCR_COLOR;
+        } else if (key == '2') {
+            screen = SCR_BOARD;
+        }
+    }
+    else if (screen == SCR_BOARD || screen == SCR_OVER) {
+        if (key == 'm' || key == 'M') {
+            screen = SCR_MENU;
+        }
+    }
+    else if (screen == SCR_COLOR) {
+        if (key == '1' || key == '2' || key == '3') {
+            if (key == '1') {
+                taxiType = TAXI_YELLOW;
+            } else if (key == '2') {
+                taxiType = TAXI_RED;
+            } else {
+                taxiType = GetRandInRange(0, 2);    // random colour
+            }
+            playerName = "";
+            screen = SCR_NAME;
+        }
+    }
+    else if (screen == SCR_NAME) {
+        bool isLetter = (key >= 'a' && key <= 'z') || (key >= 'A' && key <= 'Z');
+        bool isDigit = (key >= '0' && key <= '9');
+
+        if ((isLetter || isDigit) && (int)playerName.size() < MAX_NAME) {
+            playerName = playerName + (char)key;
+        } else if ((key == 8 || key == 127) && playerName.size() > 0) {
+            playerName.erase(playerName.size() - 1);    // backspace
+        }
+    }
+     else if (screen == SCR_PLAY) {
+        if (key == 'o' || key == 'O') {
+            screen = SCR_OVER; 
+        }
+    }
     glutPostRedisplay();
 }
 
