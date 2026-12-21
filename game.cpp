@@ -15,8 +15,34 @@ using namespace std;
 int score = 0;
 
 // drawing board of the game
-int board[20][20];
-const int CELL=40;
+// Added by Aroosh Aamir - 260201055
+// Board constants and global variables
+
+const int ROWS = 20;
+const int COLS = 20;
+const int CELL = 40;
+
+const int ROAD = 0;
+const int BUILDING = 1;
+const int TREE = 2;
+const int BOX = 3;
+
+const int NUM_OBSTACLES = 8;
+const int NUM_PASSENGERS = 5;
+const int MAX_CARS = 12;
+
+int board[ROWS][COLS];
+
+int taxiRow = 0, taxiCol = 0;
+int passRow[NUM_PASSENGERS];
+int passCol[NUM_PASSENGERS];
+
+int numCars = 0;
+int carRow[MAX_CARS];
+int carCol[MAX_CARS];
+
+const int dirRow[4] = {-1, 0, 1, 0};
+const int dirCol[4] = {0, 1, 0, -1};
 
 void Drawboard()
 {
@@ -104,6 +130,157 @@ void drawBox(int x, int y) {
     DrawSquare(x + 8, y + 8, 25, colors[PERU]);
     DrawLine(x + 20, y + 8, x + 20, y + 32, 2, colors[SADDLE_BROWN]);
 }
+// Added by Aroosh Aamir - 260201055
+//  City generation and board logic
+
+// Builds roads and buildings
+void buildCity(int b[][COLS]) {
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            bool roadRow = (r % 3 == 0) || (r == ROWS - 1);
+            bool roadCol = (c % 5 == 0) || (c % 5 == 4);
+            bool gap = (r == 7 || r == 8) && (c == 6 || c == 7);
+
+            if (roadRow || roadCol || gap) {
+                b[r][c] = ROAD;
+            } else {
+                b[r][c] = BUILDING;
+            }
+        }
+    }
+}
+
+// Counts reachable road squares using recursion
+int countReachable(int b[][COLS], bool seen[][COLS], int r, int c) {
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS ||
+        seen[r][c] || b[r][c] != ROAD) {
+        return 0;
+    }
+
+    seen[r][c] = true;
+    int count = 1;
+
+    for (int d = 0; d < 4; d++) {
+        count += countReachable(b, seen,
+                    r + dirRow[d], c + dirCol[d]);
+    }
+
+    return count;
+}
+
+// Checks whether all roads are connected
+bool roadsConnected(int b[][COLS]) {
+    int roads = 0;
+
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            if (b[r][c] == ROAD) {
+                roads++;
+            }
+        }
+    }
+
+    bool seen[ROWS][COLS] = {};
+    return countReachable(b, seen, 0, 0) == roads;
+}
+
+// Places random trees and boxes
+void placeObstacles(int b[][COLS]) {
+    int placed = 0;
+
+    while (placed < NUM_OBSTACLES) {
+        int r = GetRandInRange(0, ROWS);
+        int c = GetRandInRange(0, COLS);
+
+        if (b[r][c] != ROAD || (r == 0 && c == 0)) {
+            continue;
+        }
+
+        b[r][c] = TREE + placed % 2;
+
+        if (roadsConnected(b)) {
+            placed++;
+        } else {
+            b[r][c] = ROAD;
+        }
+    }
+}
+
+// Finds a car at a given position
+int carAt(int r, int c) {
+    for (int i = 0; i < numCars; i++) {
+        if (carRow[i] == r && carCol[i] == c) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// Finds a passenger at a given position
+int passengerAt(int r, int c) {
+    for (int i = 0; i < NUM_PASSENGERS; i++) {
+        if (passRow[i] == r && passCol[i] == c) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// Checks whether a road square is empty
+bool cellFree(int r, int c) {
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) {
+        return false;
+    }
+
+    if (board[r][c] != ROAD) {
+        return false;
+    }
+
+    if (r == taxiRow && c == taxiCol) {
+        return false;
+    }
+
+    if (carAt(r, c) != -1 || passengerAt(r, c) != -1) {
+        return false;
+    }
+
+    return true;
+}
+
+// Finds a random empty road square
+void randomFreeCell(int* r, int* c) {
+    do {
+        *r = GetRandInRange(0, ROWS);
+        *c = GetRandInRange(0, COLS);
+    } while (!cellFree(*r, *c));
+}
+
+// Initializes the game demonstration
+void startDemo() {
+    buildCity(board);
+    placeObstacles(board);
+
+    taxiRow = 0;
+    taxiCol = 0;
+    numCars = 0;
+
+    for (int i = 0; i < NUM_PASSENGERS; i++) {
+        passRow[i] = -1;
+        passCol[i] = -1;
+    }
+
+    int r, c;
+    randomFreeCell(&r, &c);
+
+    passRow[0] = r;
+    passCol[0] = c;
+
+    randomFreeCell(&carRow[0], &carCol[0]);
+    numCars = 1;
+}
+
 void GameDisplay() {
 
     // --- Set background color (Red, Green, Blue, Alpha) ---
@@ -113,7 +290,38 @@ void GameDisplay() {
     glClear(GL_COLOR_BUFFER_BIT);   // apply the background color
 
     Drawboard();   //calling Drawboard
-     
+    // Added by Aroosh Aamir - 260201055
+     //  Display obstacles, passengers and cars
+
+for (int r = 0; r < ROWS; r++) {
+    for (int c = 0; c < COLS; c++) {
+        int x = c * CELL;
+        int y = (ROWS - 1 - r) * CELL;
+
+        if (board[r][c] == TREE) {
+            drawTree(x, y);
+        } else if (board[r][c] == BOX) {
+            drawBox(x, y);
+        }
+    }
+}
+
+for (int i = 0; i < NUM_PASSENGERS; i++) {
+    if (passRow[i] >= 0) {
+        drawPerson(passCol[i] * CELL,
+                   (ROWS - 1 - passRow[i]) * CELL);
+    }
+}
+
+for (int i = 0; i < numCars; i++) {
+    drawCarShape(carCol[i] * CELL,
+                 (ROWS - 1 - carRow[i]) * CELL,
+                 colors[BLUE], false);
+}
+
+drawCarShape(taxiCol * CELL,
+             (ROWS - 1 - taxiRow) * CELL,
+             colors[YELLOW], true);
 
     // Show everything on screen (do not remove this line)
     glutSwapBuffers();
@@ -244,7 +452,10 @@ int main(int argc, char* argv[]) {
     int windowWidth  = 1020;
     int windowHeight = 840;
 
-    InitRandomizer();                              // seed the random number generator
+    InitRandomizer();    
+    // Added by Aroosh Aamir - 260201055
+// Initialize the city and game objects
+startDemo();                          // seed the random number generator
 
     glutInit(&argc, argv);                         // initialize the graphics library
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);  // use double-buffering for smooth animation
