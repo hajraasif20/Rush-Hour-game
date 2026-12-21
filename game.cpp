@@ -162,6 +162,66 @@ int cellX(int c) {
 int cellY(int r) {
     return BOARD_Y + (ROWS - (r+1)) * CELL;
 }
+
+// A car = rectangle + window + two wheels (x, y = bottom-left positions  of its square)
+void drawCarShape(int x, int y, float* color, bool isTaxi) {
+    DrawRectangle(x + 5, y + 9, 31, 20, color);                  // body
+    DrawRectangle(x + 13, y + 29, 15, 7, color);                 // roof
+    DrawRectangle(x + 15, y + 30, 11, 5, colors[DARK_OLIVE_GREEN]);// window on roof
+    DrawCircle(x + 12, y + 9, 5, colors[BLACK]); // wheels: left=> x+12-5=x+7  right=> x+12+5= x+17   up=> y+9+5 = y+14 down=>y+9-5 = y+4     
+    DrawCircle(x + 29, y + 9, 5, colors[BLACK]); // second wheel: left=> x+29-5= x+24  right=> x+29+5= x+34   up=> y+9+5 = y+14 down=>y+9-5 = y+4 
+    if (isTaxi) {
+        DrawRectangle(x + 15, y + 17, 11, 6, colors[BLACK]);     // taxi sign
+    }
+}
+
+// A passenger = stick figure
+void drawPerson(int x, int y) {
+    DrawCircle(x + 20, y + 31, 5, colors[BLACK]);                  // head
+    DrawLine(x + 20, y + 26, x + 20, y + 14, 3, colors[BLACK]);    // body
+    DrawLine(x + 12, y + 21, x + 28, y + 21, 3, colors[BLACK]);    // arms
+    DrawLine(x + 20, y + 14, x + 13, y + 6, 3, colors[BLACK]);     // legs
+    DrawLine(x + 20, y + 14, x + 27, y + 6, 3, colors[BLACK]);
+}
+
+void drawTree(int x, int y) {
+   
+    DrawLine(x + 20, y + 17, x + 20, y + 4, 10, colors[BROWN]);
+     DrawCircle(x + 20, y + 26, 11, colors[DARK_GREEN]);  
+         
+}
+void drawBox(int x, int y) {
+    DrawSquare(x + 6, y + 6, 28, colors[SADDLE_BROWN]);
+    DrawSquare(x + 12, y + 12, 16, colors[PERU]);
+    DrawLine(x + 8, y + 32, x + 32, y + 8, 5, colors[BLACK]);
+    DrawLine(x + 32, y + 32, x + 8, y + 8, 5, colors[BLACK]);
+    
+
+}
+
+void drawBoard(int** b) {
+    // dark background so the gaps between squares look like grid lines
+    DrawRectangle(BOARD_X - 2, BOARD_Y - 2, COLS * CELL + 4, ROWS * CELL + 4, colors[DIM_GRAY]);
+
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            int x = cellX(c); 
+            int y = cellY(r);
+
+            if (b[r][c] == BUILDING) {
+                DrawSquare(x, y, CELL, colors[BLACK]);
+            } else {
+                DrawSquare(x, y, CELL, colors[WHITE]);      // road (also under trees/boxes)
+                if (b[r][c] == TREE) {
+                    drawTree(x, y);
+                } else if (b[r][c] == BOX) {
+                    drawBox(x, y);
+                }
+            }
+        }
+    }
+}
+
 // ============================================================
 //  GameDisplay
 //
