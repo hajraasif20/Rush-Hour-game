@@ -222,6 +222,101 @@ void drawBoard(int** b) {
     }
 }
 
+void drawSidePanel() {
+    int x = 840;
+    DrawString(x, 780, "RUSH HOUR", colors[GOLD]);
+    DrawString(x, 730, "Player:", colors[WHITE]);
+    DrawString(x, 700, playerName, colors[LIGHT_GREEN]);
+    DrawString(x, 640, "Score: " + Num2Str(score), colors[WHITE]);
+    DrawString(x, 600, "Time: " + Num2Str(secondsLeft), colors[WHITE]);
+    DrawString(x, 520, "Goal: " + Num2Str(WIN_SCORE) + " pts", colors[WHITE]);
+    if (hasPassenger) {
+        DrawString(x, 560, "Passenger: Yes", colors[LIGHT_GREEN]);
+    } else {
+        DrawString(x, 560, "Passenger: No", colors[WHITE]);
+    }
+    if (taxiType == TAXI_YELLOW) {
+        DrawString(x, 480, "Taxi: Yellow", colors[YELLOW]);
+    } else {
+        DrawString(x, 480, "Taxi: Red", colors[RED]);
+    }
+    DrawString(x, 120, "Arrows=Move", colors[SILVER]);
+    DrawString(x, 90, "Space=Pick/Drop", colors[SILVER]);
+}
+
+void drawGame() {
+    drawBoard(board);
+
+    // green destination square of the passenger inside the taxi
+    if (hasPassenger) {
+        DrawSquare(cellX(destCol), cellY(destRow), CELL, colors[GREEN]);
+    }
+    // waiting passengers
+    for (int i = 0; i < NUM_PASSENGERS; i++) {
+        if (passRow[i] != -1) {
+            drawPerson(cellX(passCol[i]), cellY(passRow[i]));
+        }
+    }
+    // other cars
+    for (int i = 0; i < numCars; i++) {
+        drawCarShape(cellX(carCol[i]), cellY(carRow[i]), colors[carColor[i]], false);
+    }
+    // the player's taxi
+    if (taxiType == TAXI_YELLOW) {
+        drawCarShape(cellX(taxiCol), cellY(taxiRow), colors[YELLOW], true);
+    } else {
+        drawCarShape(cellX(taxiCol), cellY(taxiRow), colors[RED], true);
+    }
+
+    drawSidePanel();
+}
+
+void drawMenu() {
+    DrawString(400, 650, "RUSH HOUR", colors[GOLD]);
+    DrawString(350, 550, "1.  Play Game", colors[WHITE]);
+    DrawString(350, 500, "2.  View Leaderboard", colors[WHITE]);
+    DrawString(350, 450, "Esc.  Exit", colors[WHITE]);
+    drawCarShape(300, 300, colors[YELLOW], true);
+    drawCarShape(400, 300, colors[RED], true);
+}
+
+void drawLeaderboard() {
+    DrawString(380, 700, "TOP 5 SCORES", colors[GOLD]);
+    if (hsCount == 0) {
+        DrawString(380, 600, "No scores yet", colors[WHITE]);
+    }
+    for (int i = 0; i < hsCount; i++) {
+        DrawString(330, 620 - i * 50, Num2Str(i + 1) + ".  " + hsNames[i], colors[WHITE]);
+        DrawString(650, 620 - i * 50, Num2Str(hsScores[i]), colors[WHITE]);
+    }
+    DrawString(330, 250, "Press M for menu", colors[SILVER]);
+}
+
+void drawColorChoice() {
+    DrawString(330, 700, "CHOOSE YOUR TAXI", colors[GOLD]);
+    DrawString(330, 600, "1.  Yellow  (faster, obstacles cost more)", colors[YELLOW]);
+    DrawString(330, 550, "2.  Red  (slower, obstacles cost less)", colors[RED]);
+    DrawString(330, 500, "3.  Random", colors[WHITE]);
+    drawCarShape(300, 350, colors[YELLOW], true);
+    drawCarShape(400, 350, colors[RED], true);
+}
+
+void drawNameEntry() {
+    DrawString(330, 650, "ENTER YOUR NAME", colors[GOLD]);
+    DrawString(330, 550, playerName + "_", colors[WHITE]);
+    DrawString(330, 450, "Press Enter to start", colors[SILVER]);
+}
+
+void drawGameOver() {
+    if (won) {
+        DrawString(400, 650, "YOU WIN!", colors[LIME]);
+    } else {
+        DrawString(400, 650, "GAME OVER", colors[RED]);
+    }
+    DrawString(380, 560, "Final score: " + Num2Str(score), colors[WHITE]);
+    DrawString(330, 460, "Press M for menu", colors[SILVER]);
+}
+
 // ============================================================
 //  GameDisplay
 //
@@ -238,11 +333,21 @@ void GameDisplay() {
     glClearColor(0.1, 0.1, 0.15, 1.0);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    DrawString(400, 450, "RUSH HOUR", colors[GOLD]);
-    DrawString(380, 350, "Esc = exit", colors[SILVER]);
-
+    if (screen == SCR_MENU) {
+        drawMenu();
+    } else if (screen == SCR_BOARD) {
+        drawLeaderboard();
+    } else if (screen == SCR_COLOR) {
+        drawColorChoice();
+    } else if (screen == SCR_NAME) {
+        drawNameEntry();
+    } else if (screen == SCR_PLAY) {
+        drawGame();
+    } else if (screen == SCR_OVER) {
+        drawGameOver();
+    }
     glutSwapBuffers();
-}
+    }
 
 
 
@@ -261,6 +366,8 @@ void PrintableKeys(unsigned char key, int x, int y) {
         freeMemory();           // release everything we created with new
         exit(0);
     }
+
+    
     glutPostRedisplay();
 }
 
