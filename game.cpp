@@ -263,42 +263,7 @@ void randomFreeCell(int* r, int* c) {
     } while (!cellFree(*r, *c));
 }
 
-// Initializes the game demonstration
-void startDemo() {
-    buildCity(board);
-    placeObstacles(board);
 
-    taxiRow = 0;
-    taxiCol = 0;
-    numCars = 0;
-
-    hasPassenger = false;
-    destRow = destCol = 0;
-    score = totalDrops = 0;
-    secondsLeft = GAME_SECONDS;
-    won = false;
-    taxiWait = carTick = 0;
-    hitRow = hitCol = -1;
-
-    for (int i = 0; i < NUM_PASSENGERS; i++) {
-        passRow[i] = -1;
-        passCol[i] = -1;
-    }
-
-    int r, c;
-    randomFreeCell(&r, &c);
-
-    passRow[0] = r;
-    passCol[0] = c;
-
-    randomFreeCell(&carRow[0], &carCol[0]);
-
-    carColor[0] = carColors[0];
-    carDir[0] = 0;
-    carOvertaken[0] = false;
-
-    numCars = 1;
-}
 
 // ============================================================
 //  SetCanvasSize
@@ -514,7 +479,42 @@ void GameDisplay() {
     }
 
 
+// Initializes the game demonstration
+void startDemo() {
+    buildCity(board);
+    placeObstacles(board);
 
+    taxiRow = 0;
+    taxiCol = 0;
+    numCars = 0;
+
+    hasPassenger = false;
+    destRow = destCol = 0;
+    score = totalDrops = 0;
+    secondsLeft = GAME_SECONDS;
+    won = false;
+    taxiWait = carTick = 0;
+    hitRow = hitCol = -1;
+
+    for (int i = 0; i < NUM_PASSENGERS; i++) {
+        passRow[i] = -1;
+        passCol[i] = -1;
+    }
+
+    int r, c;
+    randomFreeCell(&r, &c);
+
+    passRow[0] = r;
+    passCol[0] = c;
+
+    randomFreeCell(&carRow[0], &carCol[0]);
+
+    carColor[0] = carColors[0];
+    carDir[0] = 0;
+    carOvertaken[0] = false;
+
+    numCars = 1;
+}
 
 // ============================================================
 //  PrintableKeys
