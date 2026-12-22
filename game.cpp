@@ -138,6 +138,167 @@ void freeMemory() {
     delete[] hsScores;
 }
 
+// Builds roads and buildings
+void buildCity(int** b) {
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+
+            bool roadRow = (r % 3 == 0) || (r == ROWS - 1);
+            bool roadCol = (c % 5 == 0) || (c % 5 == 4);
+            bool gap = (r == 7 || r == 8) && (c == 6 || c == 7);
+
+            if (roadRow || roadCol || gap) {
+                b[r][c] = ROAD;
+            } else {
+                b[r][c] = BUILDING;
+            }
+        }
+    }
+}
+
+// Counts reachable roads using recursion
+int countReachable(int** b, bool seen[][COLS], int r, int c) {
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS ||
+        seen[r][c] || b[r][c] != ROAD) {
+        return 0;
+    }
+
+    seen[r][c] = true;
+    int count = 1;
+
+    for (int d = 0; d < 4; d++) {
+        count += countReachable(b, seen,
+                    r + dirRow[d], c + dirCol[d]);
+    }
+
+    return count;
+}
+
+// Checks road connectivity
+bool roadsConnected(int** b) {
+    int roads = 0;
+
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            if (b[r][c] == ROAD) {
+                roads++;
+            }
+        }
+    }
+
+    bool seen[ROWS][COLS] = {};
+    return countReachable(b, seen, 0, 0) == roads;
+}
+
+// Places random trees and boxes
+void placeObstacles(int** b) {
+    int placed = 0;
+
+    while (placed < NUM_OBSTACLES) {
+        int r = GetRandInRange(0, ROWS);
+        int c = GetRandInRange(0, COLS);
+
+        if (b[r][c] != ROAD || (r == 0 && c == 0)) {
+            continue;
+        }
+
+        b[r][c] = TREE + placed % 2;
+
+        if (roadsConnected(b)) {
+            placed++;
+        } else {
+            b[r][c] = ROAD;
+        }
+    }
+}
+
+// Finds a car at a given position
+int carAt(int r, int c) {
+    for (int i = 0; i < numCars; i++) {
+        if (carRow[i] == r && carCol[i] == c) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// Finds a passenger at a given position
+int passengerAt(int r, int c) {
+    for (int i = 0; i < NUM_PASSENGERS; i++) {
+        if (passRow[i] == r && passCol[i] == c) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// Checks whether a road square is empty
+bool cellFree(int r, int c) {
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) {
+        return false;
+    }
+
+    if (board[r][c] != ROAD) {
+        return false;
+    }
+
+    if (r == taxiRow && c == taxiCol) {
+        return false;
+    }
+
+    if (carAt(r, c) != -1 || passengerAt(r, c) != -1) {
+        return false;
+    }
+
+    return true;
+}
+
+// Finds a random empty road square
+void randomFreeCell(int* r, int* c) {
+    do {
+        *r = GetRandInRange(0, ROWS);
+        *c = GetRandInRange(0, COLS);
+    } while (!cellFree(*r, *c));
+}
+
+// Initializes the game demonstration
+void startDemo() {
+    buildCity(board);
+    placeObstacles(board);
+
+    taxiRow = 0;
+    taxiCol = 0;
+    numCars = 0;
+
+    hasPassenger = false;
+    destRow = destCol = 0;
+    score = totalDrops = 0;
+    secondsLeft = GAME_SECONDS;
+    won = false;
+    taxiWait = carTick = 0;
+    hitRow = hitCol = -1;
+
+    for (int i = 0; i < NUM_PASSENGERS; i++) {
+        passRow[i] = -1;
+        passCol[i] = -1;
+    }
+
+    int r, c;
+    randomFreeCell(&r, &c);
+
+    passRow[0] = r;
+    passCol[0] = c;
+
+    randomFreeCell(&carRow[0], &carCol[0]);
+
+    carColor[0] = carColors[0];
+    carDir[0] = 0;
+    carOvertaken[0] = false;
+
+    numCars = 1;
+}
 
 // ============================================================
 //  SetCanvasSize
@@ -331,167 +492,6 @@ void drawGameOver() {
 // Added by Aroosh Aamir - 260201055
 // City generation and board logic
 
-// Builds roads and buildings
-void buildCity(int** b) {
-    for (int r = 0; r < ROWS; r++) {
-        for (int c = 0; c < COLS; c++) {
-
-            bool roadRow = (r % 3 == 0) || (r == ROWS - 1);
-            bool roadCol = (c % 5 == 0) || (c % 5 == 4);
-            bool gap = (r == 7 || r == 8) && (c == 6 || c == 7);
-
-            if (roadRow || roadCol || gap) {
-                b[r][c] = ROAD;
-            } else {
-                b[r][c] = BUILDING;
-            }
-        }
-    }
-}
-
-// Counts reachable roads using recursion
-int countReachable(int** b, bool seen[][COLS], int r, int c) {
-    if (r < 0 || r >= ROWS || c < 0 || c >= COLS ||
-        seen[r][c] || b[r][c] != ROAD) {
-        return 0;
-    }
-
-    seen[r][c] = true;
-    int count = 1;
-
-    for (int d = 0; d < 4; d++) {
-        count += countReachable(b, seen,
-                    r + dirRow[d], c + dirCol[d]);
-    }
-
-    return count;
-}
-
-// Checks road connectivity
-bool roadsConnected(int** b) {
-    int roads = 0;
-
-    for (int r = 0; r < ROWS; r++) {
-        for (int c = 0; c < COLS; c++) {
-            if (b[r][c] == ROAD) {
-                roads++;
-            }
-        }
-    }
-
-    bool seen[ROWS][COLS] = {};
-    return countReachable(b, seen, 0, 0) == roads;
-}
-
-// Places random trees and boxes
-void placeObstacles(int** b) {
-    int placed = 0;
-
-    while (placed < NUM_OBSTACLES) {
-        int r = GetRandInRange(0, ROWS);
-        int c = GetRandInRange(0, COLS);
-
-        if (b[r][c] != ROAD || (r == 0 && c == 0)) {
-            continue;
-        }
-
-        b[r][c] = TREE + placed % 2;
-
-        if (roadsConnected(b)) {
-            placed++;
-        } else {
-            b[r][c] = ROAD;
-        }
-    }
-}
-
-// Finds a car at a given position
-int carAt(int r, int c) {
-    for (int i = 0; i < numCars; i++) {
-        if (carRow[i] == r && carCol[i] == c) {
-            return i;
-        }
-    }
-
-    return -1;
-}
-
-// Finds a passenger at a given position
-int passengerAt(int r, int c) {
-    for (int i = 0; i < NUM_PASSENGERS; i++) {
-        if (passRow[i] == r && passCol[i] == c) {
-            return i;
-        }
-    }
-
-    return -1;
-}
-
-// Checks whether a road square is empty
-bool cellFree(int r, int c) {
-    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) {
-        return false;
-    }
-
-    if (board[r][c] != ROAD) {
-        return false;
-    }
-
-    if (r == taxiRow && c == taxiCol) {
-        return false;
-    }
-
-    if (carAt(r, c) != -1 || passengerAt(r, c) != -1) {
-        return false;
-    }
-
-    return true;
-}
-
-// Finds a random empty road square
-void randomFreeCell(int* r, int* c) {
-    do {
-        *r = GetRandInRange(0, ROWS);
-        *c = GetRandInRange(0, COLS);
-    } while (!cellFree(*r, *c));
-}
-
-// Initializes the game demonstration
-void startDemo() {
-    buildCity(board);
-    placeObstacles(board);
-
-    taxiRow = 0;
-    taxiCol = 0;
-    numCars = 0;
-
-    hasPassenger = false;
-    destRow = destCol = 0;
-    score = totalDrops = 0;
-    secondsLeft = GAME_SECONDS;
-    won = false;
-    taxiWait = carTick = 0;
-    hitRow = hitCol = -1;
-
-    for (int i = 0; i < NUM_PASSENGERS; i++) {
-        passRow[i] = -1;
-        passCol[i] = -1;
-    }
-
-    int r, c;
-    randomFreeCell(&r, &c);
-
-    passRow[0] = r;
-    passCol[0] = c;
-
-    randomFreeCell(&carRow[0], &carCol[0]);
-
-    carColor[0] = carColors[0];
-    carDir[0] = 0;
-    carOvertaken[0] = false;
-
-    numCars = 1;
-}
 
 void GameDisplay() {
     glClearColor(0.1, 0.1, 0.15, 1.0);
