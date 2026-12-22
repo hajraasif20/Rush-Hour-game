@@ -1,7 +1,10 @@
+//Name: Hajra Asif 
+//Roll no. :260201014
 #include "util.h"    // drawing helpers (DrawCircle, DrawSquare, etc.)
 #include <iostream>  // for cout / cin
 #include <string>    // for string
 #include <cmath>     // for cos, sin, sqrt, etc.
+#include <ctime>    
 #include <cstdlib>
 #include <fstream>
 using namespace std;
@@ -264,16 +267,162 @@ void randomFreeCell(int* r, int* c) {
 }
 
 
+void fillPassengers() {
+    for (int i = 0; i < NUM_PASSENGERS; i++) {
+        if (passRow[i] == -1) {
+            int r, c;
+            randomFreeCell(&r, &c);
+            passRow[i] = r;
+            passCol[i] = c;
+        }
+    }
+}
+
+void startGame() {
+    buildCity(board);          // fixed roads + buildings
+    placeObstacles(board);      // random trees / boxes
+
+    // taxi starts in the top left corner
+    taxiRow = 0;
+    taxiCol = 0;
+    taxiWait = 0;
+    if (taxiType == TAXI_YELLOW) {
+        taxiDelay = 2;          // yellow is faster
+    } else {
+        taxiDelay = 4;
+    }
+    hasPassenger = false;
+    hitRow = -1;
+    hitCol = -1;
+
+    // empty all passenger slots, then fill them
+    for (int i = 0; i < NUM_PASSENGERS; i++) {
+        passRow[i] = -1;
+        passCol[i] = -1;
+    }
+    fillPassengers();
+
+    numCars = 0;                // no other cars yet (they come on Day 5)
+
+    score = 0;
+    totalDrops = 0;
+    carDelay = 8;
+    carTick = 0;
+    won = false;
+    startTime = (int)time(0);
+    secondsLeft = GAME_SECONDS;
+    screen = SCR_PLAY;
+}
+
+//  GAME LOGIC
+// ============================================================
+// Points lost when the taxi hits a tree or box
+int obstaclePenalty() {
+    if (taxiType == TAXI_RED) {
+        return 2;
+    }
+    return 4;
+}
+
+// Points lost when the taxi hits another car
+int carPenalty() {
+    if (taxiType == TAXI_RED) {
+        return 3;
+    }
+    return 2;
+}
+
+// Moves the taxi one square. dr = row change, dc = column change.
+void moveTaxi(int dr, int dc) {
+    taxiWait = taxiDelay;       // taxi must wait before it can move again
+
+    int nr = taxiRow + dr;
+    int nc = taxiCol + dc;
+
+    // edge of the board or a building: just can't move
+    if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || board[nr][nc] == BUILDING) {
+        return;
+    }
+    
+    int penalty = 0;
+    if (board[nr][nc] == TREE || board[nr][nc] == BOX) {
+        penalty = obstaclePenalty();
+    } else if (passengerAt(nr, nc) != -1) {
+        penalty = 5;
+    } else if (carAt(nr, nc) != -1) {
+        penalty = carPenalty();
+    }
+
+    if (penalty > 0) {
+        // punish only ONCE per collision (not again while pushing on the same square)
+        if (nr != hitRow || nc != hitCol) {
+            score = score - penalty;
+            hitRow = nr;
+            hitCol = nc;
+        }
+        return;
+    }
+
+    // Overtake: a car right beside the taxi gets passed (+1 point).
+    // Each car counts once until it is far away from the taxi again.
+    for (int i = 0; i < numCars; i++) {
+        bool beside = false;
+        if (dr != 0 && carRow[i] == taxiRow && ABS(carCol[i] - taxiCol) == 1) {
+            beside = true;
+        }
+        if (dc != 0 && carCol[i] == taxiCol && ABS(carRow[i] - taxiRow) == 1) {
+            beside = true;
+        }
+        if (beside && !carOvertaken[i]) {
+            score = score + 1;
+            carOvertaken[i] = true;
+        }
+    }
+
+    taxiRow = nr;
+    taxiCol = nc;
+    hitRow = -1;                // moved freely, so the next hit is a new collision
+    hitCol = -1;
+}
+
+// Spacebar: drop the passenger (only at their destination) or pick one up.
+void pressSpace() {
+    if (hasPassenger) {
+        if (taxiRow == destRow && taxiCol == destCol) {
+            score = score + 10;
+            totalDrops++;
+            hasPassenger = false;
+            fillPassengers();   // a new passenger appears
+
+        
+        }
+        return;
+    }
+
+    // pick up a waiting passenger standing next to the taxi
+    for (int i = 0; i < NUM_PASSENGERS; i++) {
+        if (ABS(passRow[i] - taxiRow) + ABS(passCol[i] - taxiCol) == 1) {
+            int pickupRow = passRow[i];
+            int pickupCol = passCol[i];
+            passRow[i] = -1;            // passenger is now inside the taxi
+            passCol[i] = -1;
+            hasPassenger = true;
+
+            // random destination: a road square that is not the pickup square
+            do {
+                destRow = GetRandInRange(0, ROWS);
+                destCol = GetRandInRange(0, COLS);
+            } while (board[destRow][destCol] != ROAD ||
+                     (destRow == pickupRow && destCol == pickupCol) ||
+                     (destRow == taxiRow && destCol == taxiCol));
+            return;
+        }
+    }
+}
 
 // ============================================================
 //  SetCanvasSize
-//
-//  Sets up the coordinate system for the game window.
-//  After this call, positions go from (0,0) at the
-//  bottom-left to (width-1, height-1) at the top-right.
-//
-//  You do NOT need to change this function.
-// ============================================================
+
 void SetCanvasSize(int width, int height) {
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
@@ -445,17 +594,6 @@ void drawGameOver() {
 
 // ============================================================
 //  GameDisplay
-//
-//  This function is called automatically every frame to draw
-//  everything on screen.
-//
-//  ORDER MATTERS: things drawn later appear on top of things
-//  drawn earlier (like layers of paper).
-//
-//  To add new objects, call drawing functions from util.h here.
-// ============================================================
-// Added by Aroosh Aamir - 260201055
-// City generation and board logic
 
 
 void GameDisplay() {
@@ -478,53 +616,24 @@ void GameDisplay() {
     glutSwapBuffers();
     }
 
-
-// Initializes the game demonstration
-void startDemo() {
-    buildCity(board);
-    placeObstacles(board);
-
-    taxiRow = 0;
-    taxiCol = 0;
-    numCars = 0;
-
-    hasPassenger = false;
-    destRow = destCol = 0;
-    score = totalDrops = 0;
-    secondsLeft = GAME_SECONDS;
-    won = false;
-    taxiWait = carTick = 0;
-    hitRow = hitCol = -1;
-
-    for (int i = 0; i < NUM_PASSENGERS; i++) {
-        passRow[i] = -1;
-        passCol[i] = -1;
+void NonPrintableKeys(int key, int x, int y) {
+    if (screen == SCR_PLAY && taxiWait == 0) {
+        if (key == GLUT_KEY_LEFT) {
+            moveTaxi(0, -1);
+        } else if (key == GLUT_KEY_RIGHT) {
+            moveTaxi(0, 1);
+        } else if (key == GLUT_KEY_UP) {
+            moveTaxi(-1, 0);
+        } else if (key == GLUT_KEY_DOWN) {
+            moveTaxi(1, 0);
+        }
     }
-
-    int r, c;
-    randomFreeCell(&r, &c);
-
-    passRow[0] = r;
-    passCol[0] = c;
-
-    randomFreeCell(&carRow[0], &carCol[0]);
-
-    carColor[0] = carColors[0];
-    carDir[0] = 0;
-    carOvertaken[0] = false;
-
-    numCars = 1;
+    glutPostRedisplay();
 }
 
 // ============================================================
 //  PrintableKeys
-//
-//  Called automatically when a regular key (a letter, number,
-//  Enter, Escape, etc.) is pressed.
-//
-//  key  -> ASCII code of the key pressed
-//  x, y -> mouse position when the key was pressed (pixels)
-// ============================================================
+
 void PrintableKeys(unsigned char key, int x, int y) {
     if (key == KEY_ESC) {
         freeMemory();           // release everything we created with new
@@ -567,89 +676,31 @@ void PrintableKeys(unsigned char key, int x, int y) {
 
 } else if (key == 13 && !playerName.empty()) {
     // Initialize the city and start the game
-    startDemo();
+    startGame();   
     screen = SCR_PLAY;
 }
     }
      else if (screen == SCR_PLAY) {
-        if (key == 'o' || key == 'O') {
-            screen = SCR_OVER; 
-        }
+    if (key == ' ') {
+        pressSpace();
     }
+}
     glutPostRedisplay();
 }
 
 
 // ============================================================
 //  Timer
-//
-//  Called automatically at a regular interval (every 100 ms
-//  by default, which is about 10 times per second).
-//
-//  Use this function to:
-//    - Move objects automatically
-//    - Check for collisions
-//    - Update the score
-//    - Spawn enemies
-//
-//  Do NOT remove the glutTimerFunc call at the bottom –
-//  it schedules the next Timer call.
-// ============================================================
+
 void Timer(int unused) {
-
-    // Schedule the next Timer call (100 ms = 0.1 seconds from now)
-    glutTimerFunc(100, Timer, 0);
-
-    glutPostRedisplay();    // redraw the screen after each timer tick
-}
-
-
-
-// ============================================================
-//  main
-//
-//  This is where the program starts.
-//  It sets up the window and registers all the callback
-//  functions above so the library knows which function to call
-//  for drawing, key presses, mouse events, and the timer.
-//
-//  You generally do NOT need to change this function.
-// ============================================================
-// ============================================================
-// keyboard and mouse callbacks
-// ============================================================
-
-void NonPrintableKeys(int key, int x, int y) {
-    glutPostRedisplay();
-}
-
-void MouseMoved(int x, int y) {
-
-    // Uncomment the line below to print mouse position:
-    // cout << "Mouse at (" << x << ", " << y << ")" << endl;
-
-    glutPostRedisplay();
-}
-
-void MousePressedAndMoved(int x, int y) {
-
-    // Uncomment the line below to print dragging position:
-    // cout << "Dragging at (" << x << ", " << y << ")" << endl;
-
-    glutPostRedisplay();
-}
-
-void MouseClicked(int button, int state, int x, int y) {
-
-    if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN) {
-        cout << "Left click at (" << x << ", " << y << ")" << endl;
+if (screen == SCR_PLAY && taxiWait > 0) {
+        taxiWait--;
     }
-    else if (button == GLUT_RIGHT_BUTTON && state == GLUT_DOWN) {
-        cout << "Right click at (" << x << ", " << y << ")" << endl;
-    }
-
+    glutTimerFunc(50, Timer, 0);
     glutPostRedisplay();
 }
+
+// Main function
 int main(int argc, char* argv[]) {
 
     int windowWidth  = 1020;
@@ -665,19 +716,11 @@ int main(int argc, char* argv[]) {
     glutCreateWindow("---Rush-Hour_Taxi-Driver---"); // window title bar text
     SetCanvasSize(windowWidth, windowHeight);      // set up the coordinate system
 
-    // Tell the library which functions to call for each event:
-    glutDisplayFunc(GameDisplay);           // draw the scene    // arrow keys, F-keys, etc.
-    glutKeyboardFunc(PrintableKeys); 
-           // letters, numbers, Escape, etc.
-           glutSpecialFunc(NonPrintableKeys);
-   glutPassiveMotionFunc(MouseMoved);
-   glutMotionFunc(MousePressedAndMoved);
-   glutMouseFunc(MouseClicked);
-    
-    glutTimerFunc(100, Timer, 0);           // start the timer (fires every 100 ms)
-
-    // Hand control to the library – it will call our functions as needed.
-    // This line never returns.
+    glutDisplayFunc(GameDisplay);
+    glutSpecialFunc(NonPrintableKeys);
+    glutKeyboardFunc(PrintableKeys);
+    glutTimerFunc(50, Timer, 0);
+   
     glutMainLoop();
     freeMemory();
     return 0;
