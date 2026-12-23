@@ -346,6 +346,14 @@ for (int i = 0; i < START_CARS; i++) {
 //  GAME LOGIC
 // ============================================================
 // Points lost when the taxi hits a tree or box
+
+// Added by Aroosh Aamir - 260201055
+// Decides whether the player wins or loses
+
+void endGame() {
+    won = (score >= WIN_SCORE);
+    screen = SCR_OVER;
+}
 int obstaclePenalty() {
     if (taxiType == TAXI_RED) {
         return 2;
@@ -728,10 +736,23 @@ void PrintableKeys(unsigned char key, int x, int y) {
 // ============================================================
 //  Timer
 
+// Updated by Aroosh Aamir - 260201055
+// Updated remaining time and ends the game
+
 void Timer(int unused) {
-if (screen == SCR_PLAY && taxiWait > 0) {
-        taxiWait--;
+    if (screen == SCR_PLAY) {
+        secondsLeft = GAME_SECONDS - ((int)time(0) - startTime);
+
+        if (secondsLeft <= 0) {
+            secondsLeft = 0;
+            endGame();
+        } else {
+            if (taxiWait > 0) {
+                taxiWait--;
+            }
+        }
     }
+
     glutTimerFunc(50, Timer, 0);
     glutPostRedisplay();
 }
