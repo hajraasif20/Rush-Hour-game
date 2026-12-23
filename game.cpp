@@ -277,7 +277,30 @@ void fillPassengers() {
         }
     }
 }
+// Added by Aroosh Aamir - 260201055
+// Created a new car on a free road square
 
+void addCar() {
+    if (numCars >= MAX_CARS) {
+        return;
+    }
+
+    int r, c;
+
+    do {
+        randomFreeCell(&r, &c);
+    } while (ABS(r - taxiRow) + ABS(c - taxiCol) < 4);
+
+    carRow[numCars] = r;
+    carCol[numCars] = c;
+    carDir[numCars] = GetRandInRange(0, 4);
+    carColor[numCars] = carColors[numCars % 4];
+    carOvertaken[numCars] = false;
+
+    numCars++;
+}
+// Based on startDemo() by Aroosh Aamir - 260201055
+// Expanded by the team
 void startGame() {
     buildCity(board);          // fixed roads + buildings
     placeObstacles(board);      // random trees / boxes
@@ -300,9 +323,15 @@ void startGame() {
         passRow[i] = -1;
         passCol[i] = -1;
     }
-    fillPassengers();
+  // Reset old cars before placing passengers
+numCars = 0;
+fillPassengers();
 
-    numCars = 0;                // no other cars yet (they come on Day 5)
+// Added by Aroosh Aamir - 260201055
+// Create the starting cars
+for (int i = 0; i < START_CARS; i++) {
+    addCar();
+}
 
     score = 0;
     totalDrops = 0;
