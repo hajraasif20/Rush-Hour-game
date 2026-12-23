@@ -456,7 +456,40 @@ void pressSpace() {
         }
     }
 }
+// Added by Aroosh Aamir - 260201055
+// Moved every other car one square
 
+void moveCars() {
+    for (int i = 0; i < numCars; i++) {
+
+        // Sometimes turn randomly
+        if (GetRandInRange(0, 6) == 0) {
+            carDir[i] = GetRandInRange(0, 4);
+        }
+
+        // Try different directions if blocked
+        for (int tries = 0; tries < 8; tries++) {
+            int nr = carRow[i] + dirRow[carDir[i]];
+            int nc = carCol[i] + dirCol[carDir[i]];
+
+            if (nr == taxiRow && nc == taxiCol) {
+                score = score - carPenalty();
+            } else if (cellFree(nr, nc)) {
+                carRow[i] = nr;
+                carCol[i] = nc;
+                break;
+            }
+
+            carDir[i] = GetRandInRange(0, 4);
+        }
+
+        // Allow the car to be overtaken again
+        if (ABS(carRow[i] - taxiRow) +
+            ABS(carCol[i] - taxiCol) >= 3) {
+            carOvertaken[i] = false;
+        }
+    }
+}
 // ============================================================
 //  SetCanvasSize
 
@@ -739,6 +772,9 @@ void PrintableKeys(unsigned char key, int x, int y) {
 // Updated by Aroosh Aamir - 260201055
 // Updated remaining time and ends the game
 
+// Updated by Aroosh Aamir - 260201055
+// Updated game time and controls car movement
+
 void Timer(int unused) {
     if (screen == SCR_PLAY) {
         secondsLeft = GAME_SECONDS - ((int)time(0) - startTime);
@@ -749,6 +785,12 @@ void Timer(int unused) {
         } else {
             if (taxiWait > 0) {
                 taxiWait--;
+            }
+
+            carTick++;
+            if (carTick >= carDelay) {
+                carTick = 0;
+                moveCars();
             }
         }
     }
