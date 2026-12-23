@@ -140,7 +140,7 @@ void freeMemory() {
     delete[] hsNames;
     delete[] hsScores;
 }
-
+// Added by Aroosh Aamir - 260201055
 // Builds roads and buildings
 void buildCity(int** b) {
     for (int r = 0; r < ROWS; r++) {
@@ -158,7 +158,7 @@ void buildCity(int** b) {
         }
     }
 }
-
+// Added by Aroosh Aamir - 260201055
 // Counts reachable roads using recursion
 int countReachable(int** b, bool seen[][COLS], int r, int c) {
     if (r < 0 || r >= ROWS || c < 0 || c >= COLS ||
@@ -176,7 +176,7 @@ int countReachable(int** b, bool seen[][COLS], int r, int c) {
 
     return count;
 }
-
+// Added by Aroosh Aamir - 260201055
 // Checks road connectivity
 bool roadsConnected(int** b) {
     int roads = 0;
@@ -192,7 +192,7 @@ bool roadsConnected(int** b) {
     bool seen[ROWS][COLS] = {};
     return countReachable(b, seen, 0, 0) == roads;
 }
-
+// Added by Aroosh Aamir - 260201055
 // Places random trees and boxes
 void placeObstacles(int** b) {
     int placed = 0;
@@ -214,7 +214,7 @@ void placeObstacles(int** b) {
         }
     }
 }
-
+// Added by Aroosh Aamir - 260201055
 // Finds a car at a given position
 int carAt(int r, int c) {
     for (int i = 0; i < numCars; i++) {
@@ -225,7 +225,7 @@ int carAt(int r, int c) {
 
     return -1;
 }
-
+// Added by Aroosh Aamir - 260201055
 // Finds a passenger at a given position
 int passengerAt(int r, int c) {
     for (int i = 0; i < NUM_PASSENGERS; i++) {
@@ -257,7 +257,7 @@ bool cellFree(int r, int c) {
 
     return true;
 }
-
+// Added by Aroosh Aamir - 260201055
 // Finds a random empty road square
 void randomFreeCell(int* r, int* c) {
     do {
@@ -437,7 +437,8 @@ int cellX(int c) {
 int cellY(int r) {
     return BOARD_Y + (ROWS - (r+1)) * CELL;
 }
-
+// Original drawing contribution by Aroosh Aamir - 260201055
+// Subsequently updated by the team
 // A car = rectangle + window + two wheels (x, y = bottom-left positions  of its square)
 void drawCarShape(int x, int y, float* color, bool isTaxi) {
     DrawRectangle(x + 5, y + 9, 31, 20, color);                  // body
@@ -449,7 +450,8 @@ void drawCarShape(int x, int y, float* color, bool isTaxi) {
         DrawRectangle(x + 15, y + 17, 11, 6, colors[BLACK]);     // taxi sign
     }
 }
-
+// Original drawing contribution by Aroosh Aamir - 260201055
+// Subsequently updated by the team
 // A passenger = stick figure
 void drawPerson(int x, int y) {
     DrawCircle(x + 20, y + 31, 5, colors[BLACK]);                  // head
@@ -458,13 +460,16 @@ void drawPerson(int x, int y) {
     DrawLine(x + 20, y + 14, x + 13, y + 6, 3, colors[BLACK]);     // legs
     DrawLine(x + 20, y + 14, x + 27, y + 6, 3, colors[BLACK]);
 }
-
+// Original drawing contribution by Aroosh Aamir - 260201055
+// Subsequently updated by the team
 void drawTree(int x, int y) {
    
     DrawLine(x + 20, y + 17, x + 20, y + 4, 10, colors[BROWN]);
      DrawCircle(x + 20, y + 26, 11, colors[DARK_GREEN]);  
          
 }
+// Original drawing contribution by Aroosh Aamir - 260201055
+// Subsequently updated by the team
 void drawBox(int x, int y) {
     DrawSquare(x + 6, y + 6, 28, colors[SADDLE_BROWN]);
     DrawSquare(x + 12, y + 12, 16, colors[PERU]);
@@ -675,6 +680,8 @@ void PrintableKeys(unsigned char key, int x, int y) {
     playerName.erase(playerName.size() - 1);    // backspace
 
 } else if (key == 13 && !playerName.empty()) {
+    // Based on startDemo() by Aroosh Aamir - 260201055
+    // Expanded by the team
     // Initialize the city and start the game
     startGame();   
     screen = SCR_PLAY;
