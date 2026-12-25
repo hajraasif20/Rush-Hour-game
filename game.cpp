@@ -1,5 +1,11 @@
+//Member 1
 //Name: Hajra Asif 
 //Roll no. :260201014
+
+//Member 2
+//Name: Aroosh Aamir
+//Roll no. :260201055
+
 #include "util.h"    // drawing helpers (DrawCircle, DrawSquare, etc.)
 #include <iostream>  // for cout / cin
 #include <string>    // for string
@@ -175,6 +181,14 @@ void saveHighScores() {
     }
 
     file.close();
+}
+
+// done by  260201014-Hajra Asif
+// Swap helpers: they receive the ADDRESSES of the two values (pointers).
+void swapInts(int* a, int* b) {
+    int temp = *a;
+    *a = *b;
+    *b = temp;
 }
 // Added by Aroosh Aamir - 260201055
 // Builds roads and buildings
