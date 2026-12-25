@@ -798,7 +798,12 @@ void Timer(int unused) {
     glutTimerFunc(50, Timer, 0);
     glutPostRedisplay();
 }
+// Restored by Aroosh Aamir - 260201055
+// Refreshes the screen when the mouse moves
 
+void MouseMoved(int x, int y) {
+    glutPostRedisplay();
+}
 // Main function
 int main(int argc, char* argv[]) {
 
@@ -818,6 +823,7 @@ int main(int argc, char* argv[]) {
     glutDisplayFunc(GameDisplay);
     glutSpecialFunc(NonPrintableKeys);
     glutKeyboardFunc(PrintableKeys);
+    glutPassiveMotionFunc(MouseMoved);
     glutTimerFunc(50, Timer, 0);
    
     glutMainLoop();
