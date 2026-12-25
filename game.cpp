@@ -141,6 +141,42 @@ void freeMemory() {
     delete[] hsScores;
 }
 // Added by Aroosh Aamir - 260201055
+// Loads saved scores from the leaderboard file
+
+void loadHighScores() {
+    hsCount = 0;
+
+    ifstream file("highscores.txt");
+
+    if (!file.is_open()) {
+        return;
+    }
+
+    while (hsCount < MAX_SCORES &&
+           file >> hsNames[hsCount] >> hsScores[hsCount]) {
+        hsCount++;
+    }
+
+    file.close();
+}
+// Added by Aroosh Aamir - 260201055
+// Saves leaderboard scores into highscores.txt
+
+void saveHighScores() {
+    ofstream file("highscores.txt");
+
+    if (!file.is_open()) {
+        cout << "Error: could not save highscores.txt" << endl;
+        return;
+    }
+
+    for (int i = 0; i < hsCount; i++) {
+        file << hsNames[i] << " " << hsScores[i] << endl;
+    }
+
+    file.close();
+}
+// Added by Aroosh Aamir - 260201055
 // Builds roads and buildings
 void buildCity(int** b) {
     for (int r = 0; r < ROWS; r++) {
@@ -824,7 +860,7 @@ int main(int argc, char* argv[]) {
 
     InitRandomizer();                              // seed the random number generator
     createMemory();
-
+      loadHighScores();
     glutInit(&argc, argv);                         // initialize the graphics library
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);  // use double-buffering for smooth animation
     glutInitWindowPosition(50, 50);                // position of the window on screen
