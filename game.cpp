@@ -184,12 +184,20 @@ void saveHighScores() {
 }
 
 // done by  260201014-Hajra Asif
-// Swap helpers: they receive the ADDRESSES of the two values (pointers).
+// they receive the ADDRESSES of the two values (pointers).
+//implement score and playername swaping ,updating the highscore.txt
 void swapInts(int* a, int* b) {
     int temp = *a;
     *a = *b;
     *b = temp;
 }
+
+void swapNames(string* a, string* b) {
+    string temp = *a;
+    *a = *b;
+    *b = temp;
+}
+
 // Added by Aroosh Aamir - 260201055
 // Builds roads and buildings
 void buildCity(int** b) {
