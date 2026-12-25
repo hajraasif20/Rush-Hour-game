@@ -198,6 +198,31 @@ void swapNames(string* a, string* b) {
     *b = temp;
 }
 
+// Puts the current score in the leaderboard if it is good enough.
+void addHighScore() {
+    if (score <= 0) {
+        return;
+    }
+    if (hsCount == MAX_SCORES && score <= hsScores[MAX_SCORES - 1]) {
+        return;                 // not better than the lowest score
+    }
+    if (hsCount < MAX_SCORES) {
+        hsCount++;              // there is a free slot
+    }
+
+    hsNames[hsCount - 1] = playerName;
+    hsScores[hsCount - 1] = score;
+
+    // move the new score up until the list is sorted (highest first)
+    // calling swapInt an swapNames to sort the highscores
+    for (int i = hsCount - 1; i > 0 && hsScores[i] > hsScores[i - 1]; i--) {
+        swapInts(&hsScores[i], &hsScores[i - 1]);
+        swapNames(&hsNames[i], &hsNames[i - 1]);
+    }
+
+    //calling the saveHighScores() to save changes in the file
+    saveHighScores();
+}
 // Added by Aroosh Aamir - 260201055
 // Builds roads and buildings
 void buildCity(int** b) {
@@ -410,6 +435,7 @@ for (int i = 0; i < START_CARS; i++) {
 
 void endGame() {
     won = (score >= WIN_SCORE);
+    addHighScore();
     screen = SCR_OVER;
 }
 int obstaclePenalty() {
@@ -882,7 +908,8 @@ int main(int argc, char* argv[]) {
 
     InitRandomizer();                              // seed the random number generator
     createMemory();
-      loadHighScores();
+    loadHighScores();
+    
     glutInit(&argc, argv);                         // initialize the graphics library
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);  // use double-buffering for smooth animation
     glutInitWindowPosition(50, 50);                // position of the window on screen
