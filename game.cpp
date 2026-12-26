@@ -131,20 +131,27 @@ void createMemory() {
 
 void freeMemory() {
     for (int r = 0; r < ROWS; r++) {
-        delete[] board[r];
+        delete[] board[r];  
+        board[r]= NULL;
     }
-    delete[] board;
+    delete[] board;   
+    board= NULL;
+
     delete[] passRow;
+    passRow= NULL;
+
     delete[] passCol;
+    passCol= NULL;
 
-    delete[] carRow;
-    delete[] carCol;
-    delete[] carDir;
-    delete[] carColor;
-    delete[] carOvertaken;
 
-    delete[] hsNames;
-    delete[] hsScores;
+    delete[] carRow;   carRow=NULL;
+    delete[] carCol;   carCol=NULL;
+    delete[] carDir;   carDir=NULL;
+    delete[] carColor; carColor=NULL;
+    delete[] carOvertaken;  carOvertaken=NULL;
+
+    delete[] hsNames;  hsNames=NULL;
+    delete[] hsScores; hsScores=NULL;
 }
 // Added by Aroosh Aamir - 260201055
 // Loads saved scores from the leaderboard file
@@ -198,6 +205,7 @@ void swapNames(string* a, string* b) {
     *b = temp;
 }
 
+// added by 260201014-Hajra Asif
 // Puts the current score in the leaderboard if it is good enough.
 void addHighScore() {
     if (score <= 0) {
